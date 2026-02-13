@@ -1,0 +1,52 @@
+# Docker Compose configuration for Triton Inference Server quickstart.
+#
+# Usage:
+#   GPU:      docker compose -f docker/docker-compose.yaml up
+#   CPU-only: docker compose -f docker/docker-compose.yaml --profile cpu up
+#
+# Note: Ensure model files are downloaded first with:
+#   python scripts/setup_repository.py
+
+services:
+  triton-gpu:
+    image: nvcr.io/nvidia/tritonserver:24.12-py3
+    container_name: triton-quickstart
+    ports:
+      - "8000:8000"  # HTTP
+      - "8001:8001"  # gRPC
+      - "8002:8002"  # Metrics
+    volumes:
+      - ../models:/models
+    command: tritonserver --model-repository=/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v2/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  triton-cpu:
+    image: nvcr.io/nvidia/tritonserver:24.12-py3
+    container_name: triton-quickstart-cpu
+    profiles:
+      - cpu
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+      - "8002:8002"
+    volumes:
+      - ../models:/models
+    command: tritonserver --model-repository=/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v2/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s

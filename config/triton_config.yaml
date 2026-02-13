@@ -1,0 +1,51 @@
+# Triton Inference Server - Quickstart Deployment Configuration
+# Adjust these settings for your environment.
+
+server:
+  # Triton container image tag (e.g., "24.12" for the December 2024 release)
+  image_tag: "24.12"
+  # Ports exposed by the Triton container
+  http_port: 8000
+  grpc_port: 8001
+  metrics_port: 8002
+  # Enable GPU support (set to false for CPU-only deployments)
+  enable_gpu: true
+  # Model control mode: "none" (load all at startup), "poll", or "explicit"
+  model_control_mode: "none"
+
+model_repository:
+  # Path where model files are stored on the host
+  host_path: "./models"
+  # Mount path inside the Triton container
+  container_path: "/models"
+
+models:
+  densenet_onnx:
+    # Public URL for the DenseNet-121 ONNX model
+    url: "https://github.com/onnx/models/raw/main/validated/vision/classification/densenet-121/model/densenet-7.onnx"
+    backend: "onnxruntime"
+    # Input image preprocessing
+    input_name: "data_0"
+    input_shape: [3, 224, 224]
+    input_dtype: "FP32"
+    # Output classification scores
+    output_name: "fc6_1"
+    output_dtype: "FP32"
+    max_batch_size: 0
+
+health:
+  # Number of retries when waiting for the server to become ready
+  max_retries: 30
+  # Seconds between health check retries
+  retry_interval: 2
+  # Endpoints
+  ready_endpoint: "/v2/health/ready"
+  live_endpoint: "/v2/health/live"
+
+client:
+  # Default server URL for inference requests
+  server_url: "localhost:8000"
+  # Protocol: "http" or "grpc"
+  protocol: "http"
+  # Number of top classification results to return
+  top_k: 5
